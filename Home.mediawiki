@@ -19,17 +19,34 @@ Comments = curator comments - not searchable
 *Name = full official name for the entity - do not link
 *Notes = other possibly relevant information attached to the entity that may help identify unambiguously the entity
 
+=Sub-routine for recognition and linking=
+from findAndLinkObjects.pl perl script <br>
+This sub-routine checks the $tokenized_file for matches of entities present in @sorted_entries. Recall that @sorted_entries has the longest strings first, so these are first matched. Then the links are created in the $xml_file in one shot instead of line-by-line (using the g regular expression modifier). This speeds up the linking process. (We remove unwanted links at the end.) Also before forming the links in $xml_file, the textpresso-encoded entity is mapped to its original characters. This helps avoid re-linking of sub-strings inside already-matched entities. (One needs to look into the script carefully and study the examples in the comments inside the script to understand this.)
+
+We use pattern matching only for one class of objects, the cis-double mutant special cases (like zu405te33). In this case, we do not have delimiters at the end of the first entity zu405 to mark the end, so we directly search $tokenized_file for the PERL regular expression
+
+($left_del)([a-z]{1,3}\d+)([a-z]{1,3}\d+)($right_del)
+where $left_del is left delimiter (which could be one of ' |\_|\-|^|\n') and $right_del is right delimiter (which could be one of ' |\_|\-|$|\n'). Notice that since we did textpresso-encoding, an underscore essentially captures all the other delimiters.
+
+After all the above linking steps are completed, we replace all the textpresso-encoded special characters to the original characters.
+
+Finally all the entities in excluded lines above are removed and this is returned as the linked XML file. Also any WormBase persons identified in parts other than the <Authors> tag are delinked.
+
+Based on input from Tim Schedl and Karen Yook, the script does not link only the gene portion of any transgene. For example, the script removes links to eor-1p and EOR-1 in eor-1p::EOR-1::GFP. It links eor-1p::EOR-1::GFP, only if it can identify this entity as a whole. (Note: As of now, WB curators do not want these expressions linked, so such expressions are not available for URL creation. This example only illustrates what the script does.)
+
+
 ==Wormbase lexica ==
 ''Current entities linked: http://textpresso-dev.caltech.edu/gsa/worm/known_entities/''
-*genes
-*variations
-*transgenes
-*rearrangements
-*strains
+*genes like unc-13, gadr-5 regex ([a-z]{1,4}-\d+)  italicized
+*variations like zu405, ox41, e2913 regex ([a-z]{1,3}\d+) italicized
+*variations like zu405te33 regex ($left_del)([a-z]{1,3}\d+)([a-z]{1,3}\d+)($right_del) italicized. (this came from Arun's linking rules)
+*transgenes like oxIs12, pwSi543, galEx1000 regex ([a-z]{1,3}{Is, Si, Ex}\d+) not sure if I am using the right braces for the Is, Si, Ex characters
+*rearrangements 
+*strains like EG1020, CB1, MAD4123 regex ([A-Z]{1,3}\d+). not italicized
 *sequence (CDS)
 *clone (need to remove all plasmid objects - use AddGene lexicon for these objects)
 *phenotype
-*anatomy (do not link for now - this is for post production implementation and will require multiple rounds of optimization)
+*anatomy (do not link for now - this is for post-production implementation and will require multiple rounds of optimization)
 
 ===WB lexica source and rules for retrieving===
 WB FTP site nightly geneace dump:
